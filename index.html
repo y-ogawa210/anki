@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>シンプルフラッシュカード</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #fafafa;
+      color: #222;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 左パネル（ページ管理） */
+    #left-panel {
+      width: 260px;
+      background: #fff;
+      border-right: 1px solid #eee;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    /* 中央（設定＋カード） */
+    #center-panel {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    header {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    /* 設定パネル */
+    #settings {
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #eee;
+      margin-bottom: 20px;
+    }
+
+    #settings label {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      padding: 4px;
+      font-size: 0.9rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    input[type="checkbox"] {
+      transform: scale(1.2);
+      margin-left: 6px;
+    }
+
+    /* フラッシュカード */
+    .flashcard {
+      padding: 40px 20px;
+      background: #fff;
+      border-radius: 12px;
+      text-align: center;
+      border: 1px solid #eee;
+      margin-bottom: 20px;
+    }
+
+    .flashcard-term {
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .flashcard-meaning {
+      color: #555;
+    }
+
+    .btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-right: 6px;
+    }
+
+    .btn-primary {
+      background: #4c6fff;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #e5e5e5;
+      color: #333;
+    }
+
+    /* ページ管理 */
+    .page-item {
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-bottom: 4px;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .page-item.active {
+      background: #dfe6ff;
+      font-weight: bold;
+    }
+
+    .delete-btn {
+      color: #999;
+      cursor: pointer;
+      font-weight: bold;
+      margin-left: 8px;
+    }
+
+    /* 右パネル（単語データ） */
+    #right-panel {
+      width: 300px;
+      background: #fff;
+      border-left: 1px solid #eee;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    #memo {
+      width: 100%;
+      height: 60vh;
+      padding: 10px;
+      font-size: 0.9rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-family: monospace;
+      resize: none;
+      background: #fff;
+    }
+
+    #line-count {
+      font-size: 0.85rem;
+      color: #666;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ★ 左パネル：ページ管理 -->
+<div id="left-panel">
+  <h3>ページ管理</h3>
+
+  <button id="btn-save-page" class="btn btn-primary" style="width:100%; margin-bottom:10px;">
+    ページを保存
+  </button>
+
+  <div id="page-list"></div>
+</div>
+
+<!-- ★ 中央パネル：設定＋フラッシュカード -->
+<div id="center-panel">
+
+<header>シンプルフラッシュカード</header>
+
+<!-- 設定パネル -->
+<div id="settings">
+  <h3>設定</h3>
+
+  <label>
+    自動再生
+    <input type="checkbox" id="auto-play-toggle">
+  </label>
+
+  <label>
+    間隔（秒）
+    <input type="number" id="interval-input" value="2" min="0.5" step="0.5">
+  </label>
+
+  <div style="display:flex; gap:20px; align-items:center; margin-top:12px;">
+    <label style="flex:1;">
+      単語サイズ（rem）
+      <input type="number" id="term-size" value="2.0" step="0.5">
+    </label>
+
+    <label style="flex:1;">
+      意味サイズ（rem）
+      <input type="number" id="meaning-size" value="2.0" step="0.5">
+    </label>
+  </div>
+</div>
+
+<!-- フラッシュカード -->
+<div class="flashcard">
+  <div id="card-term" class="flashcard-term" style="font-size:2.0rem;">単語がここに表示されます</div>
+  <div id="card-meaning" class="flashcard-meaning" style="font-size:2.0rem;">意味がここに表示されます</div>
+
+  <div style="margin-top:20px;">
+    <button id="btn-prev" class="btn btn-secondary">前へ</button>
+    <button id="btn-next" class="btn btn-primary">次へ</button>
+  </div>
+</div>
+
+</div>
+
+<!-- ★ 右パネル：単語データ -->
+<div id="right-panel">
+  <h3>単語データ（行番号 単語 意味）</h3>
+
+  <textarea id="memo" placeholder="1 apple りんご&#10;2 book 本"></textarea>
+  <div id="line-count">行数：0</div>
+
+  <button id="btn-apply" class="btn btn-primary" style="margin-top:10px;">反映する</button>
+</div>
+
+<script>
+  let cards = [];
+  let currentIndex = 0;
+  let autoPlayTimer = null;
+  let currentPage = null;
+
+  /* ------------------------------
+      ページ保存・読み込み
+  ------------------------------ */
+  function loadPageList() {
+    const list = JSON.parse(localStorage.getItem("flashcard-pages") || "[]");
+    const container = document.getElementById("page-list");
+    container.innerHTML = "";
+
+    list.forEach(page => {
+      const div = document.createElement("div");
+      div.className = "page-item" + (page.name === currentPage ? " active" : "");
+      div.innerHTML = `
+        <span>${page.name}</span>
+        <span class="delete-btn" data-name="${page.name}">×</span>
+      `;
+      div.addEventListener("click", () => loadPage(page.name));
+      container.appendChild(div);
+    });
+  }
+
+  function savePage() {
+    const name = prompt("ページ名を入力してください：");
+    if (!name) return;
+
+    const list = JSON.parse(localStorage.getItem("flashcard-pages") || "[]");
+
+    const data = {
+      name,
+      memo: document.getElementById("memo").value,
+      termSize: document.getElementById("term-size").value,
+      meaningSize: document.getElementById("meaning-size").value,
+      interval: document.getElementById("interval-input").value
+    };
+
+    const existing = list.find(p => p.name === name);
+    if (existing) {
+      Object.assign(existing, data);
+    } else {
+      list.push(data);
+    }
+
+    localStorage.setItem("flashcard-pages", JSON.stringify(list));
+    currentPage = name;
+    loadPageList();
+    alert("保存しました！");
+  }
+
+  function loadPage(name) {
+    const list = JSON.parse(localStorage.getItem("flashcard-pages") || "[]");
+    const page = list.find(p => p.name === name);
+    if (!page) return;
+
+    currentPage = name;
+
+    document.getElementById("memo").value = page.memo;
+    document.getElementById("term-size").value = page.termSize;
+    document.getElementById("meaning-size").value = page.meaningSize;
+    document.getElementById("interval-input").value = page.interval;
+
+    applyMemo();
+    applyFontSize();
+    updateLineCount();
+    loadPageList();
+  }
+
+  document.getElementById("btn-save-page").addEventListener("click", savePage);
+
+  document.getElementById("page-list").addEventListener("click", (e) => {
+    if (e.target.classList.contains("delete-btn")) {
+      const name = e.target.dataset.name;
+      const list = JSON.parse(localStorage.getItem("flashcard-pages") || "[]")
+        .filter(p => p.name !== name);
+      localStorage.setItem("flashcard-pages", JSON.stringify(list));
+      if (currentPage === name) currentPage = null;
+      loadPageList();
+    }
+  });
+
+  /* ------------------------------
+      行数表示
+  ------------------------------ */
+  function updateLineCount() {
+    const text = document.getElementById("memo").value.trim();
+    const lines = text ? text.split(/\r?\n/).length : 0;
+    document.getElementById("line-count").textContent = "行数：" + lines;
+  }
+
+  document.getElementById("memo").addEventListener("input", () => {
+    saveToLocalStorage();
+    updateLineCount();
+  });
+
+  /* ------------------------------
+      メモ帳 → カード反映
+  ------------------------------ */
+  function applyMemo() {
+    const text = document.getElementById("memo").value.trim();
+    if (!text) {
+      cards = [];
+      updateCard();
+      updateLineCount();
+      return;
+    }
+
+    const lines = text.split(/\r?\n/);
+
+    cards = lines
+      .map(line => {
+        const parts = line.trim().split(/\s+/);
+        if (!isNaN(parts[0])) parts.shift();
+        if (parts.length < 2) return null;
+        return {
+          term: parts[0],
+          meaning: parts.slice(1).join(" ")
+        };
+      })
+      .filter(Boolean);
+
+    currentIndex = 0;
+    updateCard();
+    updateLineCount();
+    saveToLocalStorage();
+  }
+
+  document.getElementById("btn-apply").addEventListener("click", applyMemo);
+
+  /* ------------------------------
+      カード表示
+  ------------------------------ */
+  function updateCard() {
+    const term = document.getElementById("card-term");
+    const meaning = document.getElementById("card-meaning");
+
+    if (!cards.length) {
+      term.textContent = "単語がありません";
+      meaning.textContent = "";
+      return;
+    }
+
+    const card = cards[currentIndex];
+    term.textContent = card.term;
+    meaning.textContent = card.meaning;
+  }
+
+  /* ------------------------------
+      手動 前へ / 次へ
+  ------------------------------ */
+  document.getElementById("btn-prev").addEventListener("click", () => {
+    if (!cards.length) return;
+    currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+    updateCard();
+  });
+
+  document.getElementById("btn-next").addEventListener("click", () => {
+    if (!cards.length) return;
+    nextCard();
+  });
+
+  function nextCard() {
+    currentIndex = (currentIndex + 1) % cards.length;
+    updateCard();
+  }
+
+  /* ------------------------------
+      自動再生
+  ------------------------------ */
+  function startAutoPlay() {
+    stopAutoPlay();
+
+    const interval = parseFloat(document.getElementById("interval-input").value);
+    localStorage.setItem("interval-sec", interval);
+
+    const ms = interval * 1000;
+    if (isNaN(ms) || ms <= 0) return;
+
+    autoPlayTimer = setInterval(() => {
+      nextCard();
+    }, ms);
+  }
+
+  function stopAutoPlay() {
+    if (autoPlayTimer) {
+      clearInterval(autoPlayTimer);
+      autoPlayTimer = null;
+    }
+  }
+
+  document.getElementById("auto-play-toggle").addEventListener("change", (e) => {
+    if (e.target.checked) startAutoPlay();
+    else stopAutoPlay();
+  });
+
+  document.getElementById("interval-input").addEventListener("change", () => {
+    localStorage.setItem("interval-sec", document.getElementById("interval-input").value);
+    if (document.getElementById("auto-play-toggle").checked) startAutoPlay();
+  });
+
+  /* ------------------------------
+      文字サイズ
+  ------------------------------ */
+  function applyFontSize() {
+    const termSize = parseFloat(document.getElementById("term-size").value);
+    const meaningSize = parseFloat(document.getElementById("meaning-size").value);
+
+    if (!isNaN(termSize)) {
+      document.getElementById("card-term").style.fontSize = termSize + "rem";
+      localStorage.setItem("term-size", termSize);
+    }
+
+    if (!isNaN(meaningSize)) {
+      document.getElementById("card-meaning").style.fontSize = meaningSize + "rem";
+      localStorage.setItem("meaning-size", meaningSize);
+    }
+  }
+
+  document.getElementById("term-size").addEventListener("input", applyFontSize);
+  document.getElementById("meaning-size").addEventListener("input", applyFontSize);
+
+  /* ------------------------------
+      localStorage 保存
+  ------------------------------ */
+  function saveToLocalStorage() {
+    localStorage.setItem("flashcard-memo-lines", document.getElementById("memo").value);
+  }
+
+  /* ------------------------------
+      初期ロード
+  ------------------------------ */
+  loadFromLocalStorage()
+  loadPageList();
+  updateCard();
+</script>
+
+</body>
+</html>
